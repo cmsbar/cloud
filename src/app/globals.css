@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #0d0c0e;
+  --panel: #17151a;
+  --line: #28242e;
+  --line-2: #363040;
+  --ink: #efe9e2;
+  --dim: #9b93a3;
+  --accent: #f0497c;
+  --ok: #4ade94;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 9px;
+  padding: 7px 14px;
+  cursor: pointer;
+  transition: 0.15s;
+  border: 1px solid transparent;
+}
+.btn-accent { background: var(--accent); color: #fff; }
+.btn-accent:hover { filter: brightness(1.12); }
+.btn-ghost { border-color: var(--line-2); color: var(--dim); }
+.btn-ghost:hover { color: var(--ink); border-color: var(--dim); }
+.btn-merge { background: #238636; color: #fff; }
+.btn-merge:hover { background: #2ea043; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+input, select {
+  background: var(--bg);
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  padding: 9px 12px;
+  font-size: 14px;
+  color: var(--ink);
+  width: 100%;
+  outline: none;
+}
+input:focus { border-color: var(--accent); }
+label { font-size: 12.5px; color: var(--dim); display: block; margin-bottom: 5px; }
