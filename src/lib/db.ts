@@ -26,7 +26,21 @@ export function getDb(): Database.Database {
       approved_label TEXT NOT NULL DEFAULT 'cmsbar approved',
       site_url      TEXT NOT NULL DEFAULT '',
       pat_encrypted TEXT NOT NULL,
+      is_demo       INTEGER NOT NULL DEFAULT 0,
       created_at    INTEGER NOT NULL
+    );
+    -- Canned drafts for demo projects, so the approval dashboard is fully
+    -- interactive (approve / merge persist) without a real GitHub repo.
+    CREATE TABLE IF NOT EXISTS demo_drafts (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      number     INTEGER NOT NULL,
+      title      TEXT NOT NULL,
+      branch     TEXT NOT NULL,
+      author     TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL,
+      approved   INTEGER NOT NULL DEFAULT 0,
+      merged     INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS magic_links (
       token      TEXT PRIMARY KEY,
@@ -63,5 +77,6 @@ export type Project = {
   approved_label: string;
   site_url: string;
   pat_encrypted: string;
+  is_demo: number;
   created_at: number;
 };

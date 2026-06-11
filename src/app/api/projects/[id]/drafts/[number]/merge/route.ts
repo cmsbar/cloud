@@ -3,6 +3,7 @@ import { currentUser } from "@/lib/auth";
 import { getDb, type Project } from "@/lib/db";
 import { decrypt } from "@/lib/crypto";
 import { mergePr } from "@/lib/github";
+import { mergeDemoDraft } from "@/lib/demo";
 
 export async function POST(
   _req: Request,
@@ -18,6 +19,10 @@ export async function POST(
     .get(Number(id)) as Project | undefined;
   if (!project) {
     return NextResponse.json({ error: "Project not found" }, { status: 404 });
+  }
+  if (project.is_demo) {
+    mergeDemoDraft(project.id, Number(number));
+    return NextResponse.json({ ok: true });
   }
   try {
     await mergePr(

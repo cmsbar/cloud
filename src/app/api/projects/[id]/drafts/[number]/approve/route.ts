@@ -3,6 +3,7 @@ import { currentUser } from "@/lib/auth";
 import { getDb, type Project } from "@/lib/db";
 import { decrypt } from "@/lib/crypto";
 import { setApproval } from "@/lib/github";
+import { setDemoApproval } from "@/lib/demo";
 
 export async function POST(
   req: Request,
@@ -21,6 +22,10 @@ export async function POST(
     .get(Number(id)) as Project | undefined;
   if (!project) {
     return NextResponse.json({ error: "Project not found" }, { status: 404 });
+  }
+  if (project.is_demo) {
+    setDemoApproval(project.id, Number(number), !!approved);
+    return NextResponse.json({ ok: true });
   }
   try {
     await setApproval(

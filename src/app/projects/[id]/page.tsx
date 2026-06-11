@@ -3,6 +3,7 @@ import { currentUser } from "@/lib/auth";
 import { getDb, type Project } from "@/lib/db";
 import { decrypt } from "@/lib/crypto";
 import { listDraftPrs, type DraftPr } from "@/lib/github";
+import { listDemoDrafts } from "@/lib/demo";
 import { DraftsTable } from "./drafts-table";
 
 export const dynamic = "force-dynamic";
@@ -23,24 +24,33 @@ export default async function ProjectPage({
 
   let drafts: DraftPr[] = [];
   let loadError: string | null = null;
-  try {
-    drafts = await listDraftPrs(
-      {
-        token: decrypt(project.pat_encrypted),
-        owner: project.owner,
-        repo: project.repo,
-      },
-      project.branch_prefix,
-      project.approved_label
-    );
-  } catch (err) {
-    loadError = String(err);
+  if (project.is_demo) {
+    drafts = listDemoDrafts(project.id);
+  } else {
+    try {
+      drafts = await listDraftPrs(
+        {
+          token: decrypt(project.pat_encrypted),
+          owner: project.owner,
+          repo: project.repo,
+        },
+        project.branch_prefix,
+        project.approved_label
+      );
+    } catch (err) {
+      loadError = String(err);
+    }
   }
 
   return (
     <div>
       <div className="mb-8">
         <h1 className="text-2xl font-semibold">{project.name}</h1>
+        {project.is_demo === 1 && (
+          <span className="inline-block mb-2 text-xs font-mono text-[var(--accent)] border border-[var(--accent)] rounded-full px-2.5 py-0.5">
+            demo project · canned data, no GitHub calls
+          </span>
+        )}
         <p className="text-sm text-[var(--dim)] font-mono mt-1">
           {project.owner}/{project.repo} · drafts {project.branch_prefix}* ·
           label “{project.approved_label}”

@@ -45,6 +45,19 @@ npm run dev                  # http://localhost:3100
 Sign in with an admin email (link appears in the console if Resend isn't
 configured), then **Connect project** with a repo that has CMSBar installed.
 
+### Try it without a repo (demo)
+
+```bash
+npm run dev          # in one terminal
+npm run seed:demo    # in another — prints a 24h sign-in link
+```
+
+`seed:demo` creates **demo@cmsbar.dev** and a demo project (“Crumb & Co.”) with
+three canned drafts — one already approved. The project is flagged `is_demo`,
+so the approval dashboard is fully interactive (Approve / Unapprove / Merge all
+persist) **without any GitHub calls or a real PAT**. Open the printed link to
+sign in and explore. Re-run `seed:demo` any time to reset.
+
 ## Stack
 
 Next.js App Router · SQLite (better-sqlite3, WAL) · no other services.
