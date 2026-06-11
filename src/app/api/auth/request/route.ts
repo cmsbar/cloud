@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createMagicLink, isAdminEmail } from "@/lib/auth";
 
+export const dynamic = "force-dynamic";
+
 export async function POST(req: Request) {
   const { email } = (await req.json().catch(() => ({}))) as { email?: string };
   if (!email || !/^\S+@\S+\.\S+$/.test(email)) {

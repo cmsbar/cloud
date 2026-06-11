@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { run } from "@/lib/db";
 import { encrypt } from "@/lib/crypto";
 import { checkConnection } from "@/lib/github";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   const user = await currentUser();
@@ -37,14 +39,11 @@ export async function POST(req: Request) {
     );
   }
 
-  const db = getDb();
-  const info = db
-    .prepare(
-      `INSERT INTO projects
+  const info = await run(
+    `INSERT INTO projects
         (name, owner, repo, base_branch, branch_prefix, approved_label, site_url, pat_encrypted, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
       name,
       owner,
       repo,
@@ -53,7 +52,8 @@ export async function POST(req: Request) {
       body.approvedLabel || "cmsbar approved",
       body.siteUrl || "",
       encrypt(pat),
-      Date.now()
-    );
+      Date.now(),
+    ]
+  );
   return NextResponse.json({ ok: true, id: Number(info.lastInsertRowid) });
 }

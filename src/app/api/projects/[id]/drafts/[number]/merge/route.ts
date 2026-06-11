@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth";
-import { getDb, type Project } from "@/lib/db";
+import { one, type Project } from "@/lib/db";
 import { decrypt } from "@/lib/crypto";
 import { mergePr } from "@/lib/github";
 import { mergeDemoDraft } from "@/lib/demo";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(
   _req: Request,
@@ -14,14 +16,15 @@ export async function POST(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { id, number } = await ctx.params;
-  const project = getDb()
-    .prepare("SELECT * FROM projects WHERE id = ?")
-    .get(Number(id)) as Project | undefined;
+  const project = await one<Project>(
+    "SELECT * FROM projects WHERE id = ?",
+    [Number(id)]
+  );
   if (!project) {
     return NextResponse.json({ error: "Project not found" }, { status: 404 });
   }
   if (project.is_demo) {
-    mergeDemoDraft(project.id, Number(number));
+    await mergeDemoDraft(project.id, Number(number));
     return NextResponse.json({ ok: true });
   }
   try {

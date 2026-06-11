@@ -3,6 +3,8 @@ import Link from "next/link";
 import "./globals.css";
 import { currentUser } from "@/lib/auth";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "CMSBar Cloud Studio",
   description:

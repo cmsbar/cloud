@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth";
-import { getDb, type Project } from "@/lib/db";
+import { one, type Project } from "@/lib/db";
 import { decrypt } from "@/lib/crypto";
 import { setApproval } from "@/lib/github";
 import { setDemoApproval } from "@/lib/demo";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(
   req: Request,
@@ -17,14 +19,15 @@ export async function POST(
   const { approved } = (await req.json().catch(() => ({}))) as {
     approved?: boolean;
   };
-  const project = getDb()
-    .prepare("SELECT * FROM projects WHERE id = ?")
-    .get(Number(id)) as Project | undefined;
+  const project = await one<Project>(
+    "SELECT * FROM projects WHERE id = ?",
+    [Number(id)]
+  );
   if (!project) {
     return NextResponse.json({ error: "Project not found" }, { status: 404 });
   }
   if (project.is_demo) {
-    setDemoApproval(project.id, Number(number), !!approved);
+    await setDemoApproval(project.id, Number(number), !!approved);
     return NextResponse.json({ ok: true });
   }
   try {

@@ -3,7 +3,7 @@
 // otherwise it's logged to the server console (dev mode).
 
 import { cookies } from "next/headers";
-import { getDb } from "./db";
+import { run, one } from "./db";
 import { randomToken } from "./crypto";
 
 export const SESSION_COOKIE = "cmsbar_cloud";
@@ -21,14 +21,22 @@ export function isAdminEmail(email: string): boolean {
   return adminEmails().includes(email.trim().toLowerCase());
 }
 
+function baseUrl(): string {
+  return (
+    process.env.CLOUD_BASE_URL ||
+    (process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "http://localhost:3100")
+  );
+}
+
 export async function createMagicLink(email: string): Promise<string> {
-  const db = getDb();
   const token = randomToken();
-  db.prepare(
-    "INSERT INTO magic_links (token, email, expires_at) VALUES (?, ?, ?)"
-  ).run(token, email.toLowerCase(), Date.now() + LINK_TTL_MS);
-  const base = process.env.CLOUD_BASE_URL || "http://localhost:3100";
-  const url = `${base}/api/auth/callback?token=${token}`;
+  await run(
+    "INSERT INTO magic_links (token, email, expires_at) VALUES (?, ?, ?)",
+    [token, email.toLowerCase(), Date.now() + LINK_TTL_MS]
+  );
+  const url = `${baseUrl()}/api/auth/callback?token=${token}`;
 
   if (process.env.RESEND_API_KEY) {
     await fetch("https://api.resend.com/emails", {
@@ -50,36 +58,37 @@ export async function createMagicLink(email: string): Promise<string> {
   return url;
 }
 
-export function consumeMagicLink(token: string): string | null {
-  const db = getDb();
-  const row = db
-    .prepare("SELECT email, expires_at FROM magic_links WHERE token = ?")
-    .get(token) as { email: string; expires_at: number } | undefined;
-  db.prepare("DELETE FROM magic_links WHERE token = ?").run(token);
+export async function consumeMagicLink(token: string): Promise<string | null> {
+  const row = await one<{ email: string; expires_at: number }>(
+    "SELECT email, expires_at FROM magic_links WHERE token = ?",
+    [token]
+  );
+  await run("DELETE FROM magic_links WHERE token = ?", [token]);
   if (!row || row.expires_at < Date.now()) return null;
   return row.email;
 }
 
-export function createSession(email: string): string {
-  const db = getDb();
+export async function createSession(email: string): Promise<string> {
   const token = randomToken();
-  db.prepare(
-    "INSERT INTO sessions (token, email, expires_at) VALUES (?, ?, ?)"
-  ).run(token, email.toLowerCase(), Date.now() + SESSION_TTL_MS);
+  await run(
+    "INSERT INTO sessions (token, email, expires_at) VALUES (?, ?, ?)",
+    [token, email.toLowerCase(), Date.now() + SESSION_TTL_MS]
+  );
   return token;
 }
 
-export function destroySession(token: string): void {
-  getDb().prepare("DELETE FROM sessions WHERE token = ?").run(token);
+export async function destroySession(token: string): Promise<void> {
+  await run("DELETE FROM sessions WHERE token = ?", [token]);
 }
 
 export async function currentUser(): Promise<{ email: string } | null> {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  const row = getDb()
-    .prepare("SELECT email, expires_at FROM sessions WHERE token = ?")
-    .get(token) as { email: string; expires_at: number } | undefined;
+  const row = await one<{ email: string; expires_at: number }>(
+    "SELECT email, expires_at FROM sessions WHERE token = ?",
+    [token]
+  );
   if (!row || row.expires_at < Date.now()) return null;
   return { email: row.email };
 }

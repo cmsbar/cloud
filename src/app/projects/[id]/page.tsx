@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
-import { getDb, type Project } from "@/lib/db";
+import { one, type Project } from "@/lib/db";
 import { decrypt } from "@/lib/crypto";
 import { listDraftPrs, type DraftPr } from "@/lib/github";
 import { listDemoDrafts } from "@/lib/demo";
@@ -17,15 +17,16 @@ export default async function ProjectPage({
   if (!user) redirect("/login");
 
   const { id } = await params;
-  const project = getDb()
-    .prepare("SELECT * FROM projects WHERE id = ?")
-    .get(Number(id)) as Project | undefined;
+  const project = await one<Project>(
+    "SELECT * FROM projects WHERE id = ?",
+    [Number(id)]
+  );
   if (!project) notFound();
 
   let drafts: DraftPr[] = [];
   let loadError: string | null = null;
   if (project.is_demo) {
-    drafts = listDemoDrafts(project.id);
+    drafts = await listDemoDrafts(project.id);
   } else {
     try {
       drafts = await listDraftPrs(

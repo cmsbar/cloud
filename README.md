@@ -60,5 +60,37 @@ sign in and explore. Re-run `seed:demo` any time to reset.
 
 ## Stack
 
-Next.js App Router · SQLite (better-sqlite3, WAL) · no other services.
-Single container, one volume for `data/`.
+Next.js App Router · libSQL ([@libsql/client](https://github.com/tursodatabase/libsql-client-ts)).
+The **same code path** runs against a local SQLite file in dev and
+[Turso](https://turso.tech) (serverless SQLite) in production:
+
+- **No Turso vars** → local file at `./data/cloud.db` (zero ops, dev default).
+- **`TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` set** → remote Turso. Required on
+  Vercel, whose serverless filesystem can't host a writable SQLite file.
+
+## Deploy on Vercel (no custom domain — uses `VERCEL_URL`)
+
+1. **Create a free Turso DB:**
+
+   ```bash
+   turso db create cmsbar-cloud
+   turso db show --url cmsbar-cloud        # → TURSO_DATABASE_URL
+   turso db tokens create cmsbar-cloud     # → TURSO_AUTH_TOKEN
+   ```
+
+   (Or install Turso via the Vercel Marketplace integration, which sets the
+   env vars for you.)
+
+2. **Push** to GitHub and **import** the repo in Vercel.
+
+3. **Set env vars** in Vercel (Project → Settings → Environment Variables):
+   `CLOUD_SECRET` (32+ char random), `ADMIN_EMAILS`, `TURSO_DATABASE_URL`,
+   `TURSO_AUTH_TOKEN`, and optionally `RESEND_API_KEY` / `MAIL_FROM`. Magic-link
+   URLs use `https://$VERCEL_URL` automatically — no hardcoded domain.
+
+4. **Seed the production DB** by running the seed locally pointed at Turso:
+
+   ```bash
+   TURSO_DATABASE_URL=libsql://… TURSO_AUTH_TOKEN=… \
+   CLOUD_BASE_URL=https://your-app.vercel.app npm run seed:demo
+   ```

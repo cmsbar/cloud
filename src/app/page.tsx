@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
-import { getDb, type Project } from "@/lib/db";
+import { all, type Project } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -9,9 +9,9 @@ export default async function Dashboard() {
   const user = await currentUser();
   if (!user) redirect("/login");
 
-  const projects = getDb()
-    .prepare("SELECT * FROM projects ORDER BY created_at DESC")
-    .all() as Project[];
+  const projects = await all<Project>(
+    "SELECT * FROM projects ORDER BY created_at DESC"
+  );
 
   return (
     <div>
