@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start -p 3100",
     "seed:demo": "node scripts/seed-demo.mjs",
+    "seed:prod": "node --env-file=.env.seed scripts/seed-demo.mjs",
     "lint": "eslint"
   },
   "dependencies": {
