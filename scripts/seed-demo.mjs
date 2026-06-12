@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Seeds a demo project with canned drafts and prints a ready-to-use sign-in
-// link for demo@cmsbar.dev, so you can see the dashboard without connecting a
-// real repo or configuring email.
+// Seeds a demo project with canned drafts and prints ready-to-use sign-in
+// links, so you can see the dashboard without connecting a real repo or
+// configuring email.
 //
 //   node scripts/seed-demo.mjs        # local file ./data/cloud.db
 //   TURSO_DATABASE_URL=... TURSO_AUTH_TOKEN=... node scripts/seed-demo.mjs   # Turso
@@ -54,7 +54,7 @@ await db.executeMultiple(`
     UNIQUE(project_id, email));
 `);
 
-const DEMO_EMAIL = "demo@cmsbar.dev";
+const DEMO_USERS = ["demo@cmsbar.dev", "editor@cmsbar.dev"];
 const now = Date.now();
 
 // 1. Demo project (idempotent by name).
@@ -107,27 +107,32 @@ for (const d of drafts) {
   });
 }
 
-// 3. Magic link for the demo user (valid 24h so you can sign in any time).
-const token = crypto.randomBytes(32).toString("base64url");
-await db.execute({
-  sql: "DELETE FROM magic_links WHERE email = ?",
-  args: [DEMO_EMAIL],
-});
-await db.execute({
-  sql: "INSERT INTO magic_links (token, email, expires_at) VALUES (?, ?, ?)",
-  args: [token, DEMO_EMAIL, now + 24 * 60 * 60 * 1000],
-});
-
 const base =
   process.env.CLOUD_BASE_URL ||
   (process.env.VERCEL_URL
     ? `https://${process.env.VERCEL_URL}`
     : "http://localhost:3100");
+
+// 3. Magic links for demo users (valid 24h so you can sign in any time).
+const signIns = [];
+for (const email of DEMO_USERS) {
+  const token = crypto.randomBytes(32).toString("base64url");
+  await db.execute({
+    sql: "DELETE FROM magic_links WHERE email = ?",
+    args: [email],
+  });
+  await db.execute({
+    sql: "INSERT INTO magic_links (token, email, expires_at) VALUES (?, ?, ?)",
+    args: [token, email, now + 24 * 60 * 60 * 1000],
+  });
+  signIns.push({ email, url: `${base}/api/auth/callback?token=${token}` });
+}
+
 console.log(`
 ✓ Demo seeded.
   Project:  Crumb & Co. (demo) — 3 drafts (1 already approved)
-  User:     ${DEMO_EMAIL}
+  Users:    ${DEMO_USERS.join(", ")}
 
-  Sign in (valid 24h, single use):
-  ${base}/api/auth/callback?token=${token}
+  Sign in links (valid 24h, single use):
+${signIns.map(({ email, url }) => `  ${email}: ${url}`).join("\n")}
 `);

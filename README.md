@@ -49,14 +49,15 @@ configured), then **Connect project** with a repo that has CMSBar installed.
 
 ```bash
 npm run dev          # in one terminal
-npm run seed:demo    # in another — prints a 24h sign-in link
+npm run seed:demo    # in another — prints 24h sign-in links
 ```
 
-`seed:demo` creates **demo@cmsbar.dev** and a demo project (“Crumb & Co.”) with
-three canned drafts — one already approved. The project is flagged `is_demo`,
-so the approval dashboard is fully interactive (Approve / Unapprove / Merge all
-persist) **without any GitHub calls or a real PAT**. Open the printed link to
-sign in and explore. Re-run `seed:demo` any time to reset.
+`seed:demo` creates **demo@cmsbar.dev** and **editor@cmsbar.dev** sign-in links
+plus a demo project (“Crumb & Co.”) with three canned drafts — one already
+approved. The project is flagged `is_demo`, so the approval dashboard is fully
+interactive (Approve / Unapprove / Merge all persist) **without any GitHub calls
+or a real PAT**. Open either printed link to sign in and explore. Re-run
+`seed:demo` any time to reset.
 
 ## Stack
 
