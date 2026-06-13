@@ -4,7 +4,7 @@ The hosted control plane for [CMSBar](../CMSBar) — what an agency pays for so
 they never have to operate it themselves. This is the **Phase 9 MVP** from the
 productization plan.
 
-## What works today (v0.1)
+## What works today (v0.2)
 
 - **Magic-link sign-in** for configured admins (`ADMIN_EMAILS`). With
   `RESEND_API_KEY` set, links are emailed; without it they print to the
@@ -15,7 +15,21 @@ productization plan.
 - **Approval dashboard across projects** — for every connected repo: all open
   CMS drafts (`cms/*` PRs), who's editing, last activity, approved/locked
   state. One-click **Approve / Unapprove** (toggles the approval label the
-  CMSBar instance honors) and **Merge** (squash → site redeploys).
+  CMSBar instance honors) and **Merge** (squash → site redeploys). Each
+  project row also shows an **install status** chip (installed / install PR
+  open / not installed — detected live via the contents API) and the site's
+  **publishing mode** (parsed from its `cms.config.ts`, no code evaluation).
+- **"Set up CMSBar" wizard** (`/setup`) — guided onboarding for repos that
+  don't run CMSBar yet: pick/connect the repo, enter site basics (name,
+  domain, pages), choose the publishing mode (`review` = PRs + approval here,
+  `direct` = straight to the base branch), get a generated
+  `CMS_SESSION_SECRET` + the exact `.env` block to copy, then the wizard
+  pushes a `cmsbar/install` branch and opens a PR containing `cms.config.ts`,
+  `.env.example` and `INSTALL-CMSBAR.md` (the remaining steps:
+  `npx cmsbar init`, CSS import, layout wiring, first `<RichText>` field,
+  `/cmsbar/login`). The preview pane shows byte-for-byte what gets committed.
+  Honest limitation: the site still needs its own `GITHUB_TOKEN` in its env —
+  Studio custody doesn't yet hand tokens to CMSBar instances.
 - **Editor-seat data model** — `editors` table exists per project so seat
   counting works from day one (identity issuing is next, see below).
 
@@ -53,11 +67,18 @@ npm run seed:demo    # in another — prints 24h sign-in links
 ```
 
 `seed:demo` creates **demo@cmsbar.dev** and **editor@cmsbar.dev** sign-in links
-plus a demo project (“Crumb & Co.”) with three canned drafts — one already
-approved. The project is flagged `is_demo`, so the approval dashboard is fully
-interactive (Approve / Unapprove / Merge all persist) **without any GitHub calls
-or a real PAT**. Open either printed link to sign in and explore. Re-run
-`seed:demo` any time to reset.
+plus two demo projects, both flagged `is_demo` so **no GitHub calls and no real
+PAT** are ever made:
+
+- **Crumb & Co.** — already installed, three canned drafts (one approved).
+  The approval dashboard is fully interactive: Approve / Unapprove / Merge all
+  persist.
+- **Fika Studio** — not installed. Walk the **Set up CMSBar** wizard with it
+  end-to-end: the install PR is simulated, the generated files show in the
+  preview pane, and the dashboard chip flips to “install PR open”.
+
+Open either printed link to sign in and explore. Re-run `seed:demo` any time
+to reset (the wizard can be walked again after each reseed).
 
 ## Stack
 

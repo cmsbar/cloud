@@ -21,7 +21,23 @@ const SCHEMA = `
     site_url      TEXT NOT NULL DEFAULT '',
     pat_encrypted TEXT NOT NULL,
     is_demo       INTEGER NOT NULL DEFAULT 0,
+    publishing_mode TEXT NOT NULL DEFAULT '',
     created_at    INTEGER NOT NULL
+  );
+  -- One row per setup-wizard install run. For real projects it records the
+  -- "cmsbar/install" PR that was opened; for demo projects it IS the install
+  -- (status flips the dashboard chip), including the exact files that would
+  -- have been committed (files_json) so the wizard is demoable end-to-end.
+  CREATE TABLE IF NOT EXISTS installs (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id      INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    branch          TEXT NOT NULL DEFAULT 'cmsbar/install',
+    pr_number       INTEGER NOT NULL DEFAULT 0,
+    pr_url          TEXT NOT NULL DEFAULT '',
+    publishing_mode TEXT NOT NULL DEFAULT 'review',
+    files_json      TEXT NOT NULL DEFAULT '[]',
+    status          TEXT NOT NULL DEFAULT 'open',
+    created_at      INTEGER NOT NULL
   );
   -- Canned drafts for demo projects, so the approval dashboard is fully
   -- interactive (approve / merge persist) without a real GitHub repo.
@@ -59,6 +75,13 @@ const SCHEMA = `
   );
 `;
 
+// Databases created before a column existed get it via ALTER TABLE; the
+// duplicate-column error on already-migrated databases is swallowed. Append
+// only - never edit an entry that has shipped.
+const MIGRATIONS = [
+  "ALTER TABLE projects ADD COLUMN publishing_mode TEXT NOT NULL DEFAULT ''",
+];
+
 let client: Client | null = null;
 let schemaReady: Promise<void> | null = null;
 
@@ -76,11 +99,30 @@ function makeClient(): Client {
   return createClient({ url: "file:" + dbPath });
 }
 
+// The only error an already-applied ADD COLUMN throws ("duplicate column
+// name"). Anything else (a transient Turso failure, a broken statement) must
+// surface, not be mistaken for "already migrated" and leave prod unmigrated.
+function isDuplicateColumn(err: unknown): boolean {
+  return /duplicate column/i.test(err instanceof Error ? err.message : String(err));
+}
+
+async function ensureSchema(c: Client): Promise<void> {
+  await c.executeMultiple(SCHEMA);
+  for (const sql of MIGRATIONS) {
+    try {
+      await c.execute(sql);
+    } catch (err) {
+      if (!isDuplicateColumn(err)) throw err;
+      /* duplicate column = already applied */
+    }
+  }
+}
+
 // Lazily creates the singleton client and ensures the schema exists on first
 // use. libSQL has no WAL pragma to set — durability is handled by the engine.
 export async function getDb(): Promise<Client> {
   if (!client) client = makeClient();
-  if (!schemaReady) schemaReady = client.executeMultiple(SCHEMA);
+  if (!schemaReady) schemaReady = ensureSchema(client);
   await schemaReady;
   return client;
 }
@@ -122,5 +164,18 @@ export type Project = {
   site_url: string;
   pat_encrypted: string;
   is_demo: number;
+  publishing_mode: string;
+  created_at: number;
+};
+
+export type Install = {
+  id: number;
+  project_id: number;
+  branch: string;
+  pr_number: number;
+  pr_url: string;
+  publishing_mode: string;
+  files_json: string;
+  status: string; // 'open' | 'merged'
   created_at: number;
 };
