@@ -21,13 +21,15 @@ export function isAdminEmail(email: string): boolean {
   return adminEmails().includes(email.trim().toLowerCase());
 }
 
+const STUDIO_URL = "https://studio.cmsbar.com";
+
 function baseUrl(): string {
-  return (
-    process.env.CLOUD_BASE_URL ||
-    (process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : "http://localhost:3100")
-  );
+  if (process.env.CLOUD_BASE_URL) return process.env.CLOUD_BASE_URL;
+  // On Vercel production, pin the stable custom domain so magic-link emails
+  // never point at a per-deploy *.vercel.app URL. Previews use VERCEL_URL.
+  if (process.env.VERCEL_ENV === "production") return STUDIO_URL;
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  return "http://localhost:3100";
 }
 
 export async function createMagicLink(email: string): Promise<string> {
@@ -46,7 +48,7 @@ export async function createMagicLink(email: string): Promise<string> {
         "content-type": "application/json",
       },
       body: JSON.stringify({
-        from: process.env.MAIL_FROM || "CMSBar Cloud <login@cmsbar.dev>",
+        from: process.env.MAIL_FROM || "CMSBar Cloud <login@cmsbar.com>",
         to: [email],
         subject: "Your CMSBar Cloud sign-in link",
         text: `Sign in to CMSBar Cloud:\n\n${url}\n\nThis link expires in 15 minutes.`,

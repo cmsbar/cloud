@@ -6,9 +6,12 @@ import { currentUser } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://studio.cmsbar.com"),
   title: "CMSBar Cloud Studio",
   description:
     "The hosted control plane for CMSBar: token custody, approvals, editor identity.",
+  // Control plane behind auth — keep it out of search indexes.
+  robots: { index: false, follow: false },
 };
 
 export default async function RootLayout({
